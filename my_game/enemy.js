@@ -67,6 +67,10 @@ function collideWithEnemies(prevBottom) {
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
+      
+    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
+      player.hitTimer = HIT_TIME;     // しばらく当たらない
     }
   }
 
