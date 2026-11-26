@@ -2,10 +2,22 @@
 
 let gameState = "title";   // ゲーム全体の状態："title"・"play"・"pause"（このあと "gameover" も足す）
  
+// ゲームを最初の値に戻す（後から足す値も、ここに足す）
+function resetGame() {
+  resetPlayer();
+  resetEnemies();
+}
+ 
+// 始める：最初の値に戻してから、プレイ中にする
+function startGame() {
+  resetGame();
+  gameState = "play";
+}
+
 // ゲーム全体のキーボードイベント処理
 document.addEventListener("keydown", (e) => {
   if (e.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
-    gameState = "play";
+     startGame();
   }
   if (e.code === "KeyP") {
     if (gameState === "play") {
