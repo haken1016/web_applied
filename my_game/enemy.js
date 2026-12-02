@@ -1,6 +1,6 @@
 // 敵：作る・入れる・動かす・描く（足すものの形）
 
-const MAX_ENEMIES = 6;   // 敵は、同時にこの数まで
+const MAX_ENEMIES = 5;   // 敵は、同時にこの数まで
 
 // ① 作る：敵を1体作って返す関数（呼ぶたびに、新しい敵が1体できる）
 function createEnemy(x, vx) {

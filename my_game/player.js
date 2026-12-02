@@ -6,7 +6,7 @@ const MOVE_SPEED = 240;
 const MAX_JUMPS = 2;          // 地面を離れてから跳べる回数（2段ジャンプ）
 const FALL_GRAVITY_RATE = 2;  // 落ちるときは、重力を何倍にするか
 const MAX_HP = 3;             // HP の最大
-const HIT_TIME = 1;           // 当たってから、当たらない時間（秒）
+const HIT_TIME = 0.8;           // 当たってから、当たらない時間（秒）
 
 const player = {
   x: 80,
