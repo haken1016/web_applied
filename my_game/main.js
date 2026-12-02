@@ -97,6 +97,7 @@ function draw() {
     if (gameState === "gameover") {
     drawMessage("GAME OVER", "Enter でもう一度");
   }
+  drawCannon();             // ９-６
   drawHud();
   drawAim();                // いちばん最後
 }
