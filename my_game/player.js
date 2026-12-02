@@ -8,7 +8,22 @@ const FALL_GRAVITY_RATE = 2;  // 落ちるときは、重力を何倍にする�
 const MAX_HP = 3;             // HP の最大
 const HIT_TIME = 1;           // 当たってから、当たらない時間（秒）
 
-const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1 , hp: MAX_HP, hitTimer: 0};
+const player = {
+  x: 80,
+  y: 20,
+  w: 32,
+  h: 32,
+  vx: 0,
+  vy: 0,
+  isGrounded: false,
+  jumpsLeft: MAX_JUMPS,
+  state: "idle",
+  frameIndex: 0,
+  frameTimer: 0,
+  facing: 1,
+  hp: MAX_HP,
+  hitTimer: 0
+};
 
 // 最初の値に戻す（★ main.js の resetGame から呼ばれる）
 function resetPlayer() {
@@ -24,6 +39,7 @@ function resetPlayer() {
 // コマを並べた画像（1コマ 32×32）
 const playerImg = new Image();
 playerImg.src = "7-3_bird.png";
+
 const FRAME_SIZE = 32;    // 1コマの大きさ
 const FRAME_TIME = 0.12;  // 1コマを見せる時間（秒）
 
@@ -36,16 +52,24 @@ const ANIMS = {
 };
 
 // 状態ごとの色
-const STATE_COLORS = { idle: "#7ef5e1", run: "#6dd3ff", jump: "#ffd166", fall: "#ff9999" };
+const STATE_COLORS = {
+  idle: "#7ef5e1",
+  run: "#6dd3ff",
+  jump: "#ffd166",
+  fall: "#ff9999"
+};
 
 const keys = {};
+
 document.addEventListener("keydown", (e) => {
   keys[e.code] = true;
+
   if (e.code === "Space" && player.jumpsLeft > 0) {
     player.vy = -JUMP_SPEED;
     player.jumpsLeft = player.jumpsLeft - 1;
   }
 });
+
 document.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
@@ -62,82 +86,144 @@ function collideWithFloor() {
   }
 }
 
-// 状態を決める関数（状態を決めるのは、この関数だけ）
+// 左右の壁とぶつかったら、位置を戻す
+function collideWithWalls() {
+  // 左の壁
+  if (player.x < floor.x) {
+    player.x = floor.x;
+  }
+
+  // 右の壁
+  if (player.x + player.w > floor.x + floor.w) {
+    player.x = floor.x + floor.w - player.w;
+  }
+}
+
+// 状態を決める関数
 function decideState() {
-  if (!player.isGrounded) {   // 空中にいて
-    if (player.vy < 0) {      // 速さが上向き（vy がマイナス）なら
+  if (!player.isGrounded) {
+    if (player.vy < 0) {
       return "jump";
     }
     return "fall";
   }
-  if (player.vx !== 0) {      // 横の速さが 0 でなければ
+
+  if (player.vx !== 0) {
     return "run";
   }
+
   return "idle";
 }
 
 // プレイヤーを動かす（★ main.js の update から呼ばれる）
 function updatePlayer(dt) {
- // 横の速さをキーで決める → 速さが位置を変える（５-４と同じ形）
+
+  // 横移動
   player.vx = 0;
+
   if (keys["ArrowRight"]) {
     player.vx = MOVE_SPEED;
   }
+
   if (keys["ArrowLeft"]) {
     player.vx = -MOVE_SPEED;
   }
+
   player.x = player.x + player.vx * dt;
 
-  // 向き：動いているときだけ変える（止まったら、最後の向きのまま）
+  // 横の壁との当たり判定
+  collideWithWalls();
+
+  // 向き
   if (player.vx > 0) {
-    player.facing = 1;    // 右
+    player.facing = 1;
   }
+
   if (player.vx < 0) {
-    player.facing = -1;   // 左
+    player.facing = -1;
   }
- 
-  const g = player.vy > 0 ? GRAVITY * FALL_GRAVITY_RATE : GRAVITY;
+
+  // 重力
+  const g =
+    player.vy > 0
+      ? GRAVITY * FALL_GRAVITY_RATE
+      : GRAVITY;
+
   player.vy = player.vy + g * dt;
   player.y = player.y + player.vy * dt;
+
   collideWithFloor();
 
-    // 動かし終わったら、今の状態を決める。状態が変わったら、コマを最初に戻す
+  // 状態更新
   const newState = decideState();
+
   if (newState !== player.state) {
     player.state = newState;
     player.frameIndex = 0;
     player.frameTimer = 0;
   }
 
-   // 当たらない時間（タイマーの形・続ける）：残っている間は、dt だけ減らす
+  // 無敵時間
   if (player.hitTimer > 0) {
     player.hitTimer = player.hitTimer - dt;
   }
- 
-  // コマ送り（タイマーの形）：コマの数は、今の状態のもの
+
+  // コマ送り
   player.frameTimer = player.frameTimer + dt;
+
   if (player.frameTimer >= FRAME_TIME) {
-    player.frameIndex = (player.frameIndex + 1) % ANIMS[player.state].count;
+    player.frameIndex =
+      (player.frameIndex + 1) %
+      ANIMS[player.state].count;
+
     player.frameTimer = 0;
   }
-
 }
 
 // プレイヤーを描く（★ main.js の draw から呼ばれる）
 function drawPlayer() {
+
   if (player.hitTimer > 0) {
-    ctx.globalAlpha = 0.4;   // 当たらない時間は、半透明で描く
+    ctx.globalAlpha = 0.4;
   }
-   // 画像から1コマを切り出して描く（今は「走る」の段だけ）
-  const sx = player.frameIndex * FRAME_SIZE;   // 切り出す左上の x：何コマ目か
-   const sy = ANIMS[player.state].row * FRAME_SIZE;
- ctx.save();                                                       // 道具の今の状態を覚えておく
-  ctx.translate(player.x + player.w / 2, player.y + player.h / 2);  // 原点をキャラの中心へ移す
-  ctx.scale(player.facing, 1);                                      // 左向き（-1）なら、左右を反対にする
-  ctx.drawImage(playerImg, sx, sy, FRAME_SIZE, FRAME_SIZE, -player.w / 2, -player.h / 2, player.w, player.h);
-  ctx.restore();                                                    // 道具の状態を元に戻す
-  ctx.globalAlpha = 1;       // 半透明を元に戻す
+
+  const sx = player.frameIndex * FRAME_SIZE;
+  const sy = ANIMS[player.state].row * FRAME_SIZE;
+
+  ctx.save();
+  ctx.translate(
+    player.x + player.w / 2,
+    player.y + player.h / 2
+  );
+
+  ctx.scale(player.facing, 1);
+
+  ctx.drawImage(
+    playerImg,
+    sx,
+    sy,
+    FRAME_SIZE,
+    FRAME_SIZE,
+    -player.w / 2,
+    -player.h / 2,
+    player.w,
+    player.h
+  );
+
+  ctx.restore();
+
+  ctx.globalAlpha = 1;
+
   ctx.fillStyle = "#e8eeff";
   ctx.font = "14px monospace";
- ctx.fillText(  "vy = " + player.vy.toFixed(0) +  "   jumpsLeft = " + player.jumpsLeft +  "   state = " + player.state +  "   frameIndex = " + player.frameIndex +  "   hp = " + player.hp,10,20);
+
+  ctx.fillText(
+    "vy = " + player.vy.toFixed(0) +
+    "   jumpsLeft = " + player.jumpsLeft +
+    "   state = " + player.state +
+    "   frameIndex = " + player.frameIndex +
+    "   hp = " + player.hp,
+    10,
+    20
+  );
 }
