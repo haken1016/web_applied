@@ -7,6 +7,7 @@ function createEnemy(x, vx) {
   return {
     x: x,
     y: floor.y - 32,
+    baseY: floor.y - 32,   // 元の高さを覚える
     w: 32,
     h: 32,
     vx: vx,
@@ -23,37 +24,37 @@ let nextSpawn = 2;    // 次の敵を出すまでの時間（秒）
 // 最初の敵を入れ直す（★ main.js の resetGame から呼ばれる）
 function resetEnemies() {
   enemies = [];
+
   enemies.push(createEnemy(200, 80));
   enemies.push(createEnemy(380, -120));
   enemies.push(createEnemy(540, 60));
-  enemies.push(createEnemy(400, 80));
-  // ↑ 授業でくじの敵を足した人は、その行（const special = … から enemies.push(special); まで）もここへ
+
+  // ★見張り敵
+  const watcher = createEnemy(400, 80);
+  watcher.startX = 400;   // 生まれた場所を覚える
+  watcher.watch = true;   // 見張りモード
+  enemies.push(watcher);
+
   spawnTimer = 0;
   nextSpawn = 2;
 }
 
-enemies.push(createEnemy(200, 80));     // 普通の敵
-enemies.push(createEnemy(380, -120));   // 普通の敵
-enemies.push(createEnemy(540, 60));     // 普通の敵
-
-// ★追加：見張り敵
-const watcher = createEnemy(400, 80);
-watcher.startX = 400;   // 生まれた場所を覚える
-watcher.watch = true;   // 見張りモード
-enemies.push(watcher);
-
 // 敵を時間で出す（タイマーの形・くり返す）
 function spawnEnemies(dt) {
   spawnTimer = spawnTimer + dt;
+
   if (spawnTimer >= nextSpawn) {
     if (enemies.length < MAX_ENEMIES) {
+
       // 左の端か右の端か、くじで決める
       if (Math.random() < 0.5) {
-        enemies.push(createEnemy(0, 100));                    // 左の端から、右へ
+        enemies.push(createEnemy(0, 100));                  // 左の端から、右へ
       } else {
-        enemies.push(createEnemy(canvas.width - 32, -100));   // 右の端から、左へ
+        enemies.push(createEnemy(canvas.width - 32, -100)); // 右の端から、左へ
       }
+
     }
+
     spawnTimer = 0;
     nextSpawn = 1 + Math.random() * 2;   // 次は 1〜3 秒のどれか
   }
@@ -61,12 +62,16 @@ function spawnEnemies(dt) {
 
 // ③ 動かす：配列の敵を1体ずつ取り出して、同じ処理をする
 function updateEnemies(dt) {
+
   for (const enemy of enemies) {
 
     enemy.x = enemy.x + enemy.vx * dt;
 
     // ★見張り敵だけの処理
     if (enemy.watch) {
+
+      // cosを使って上下に波打つ動き
+      enemy.y = enemy.baseY + Math.cos(enemy.x * 0.05) * 80;
 
       if (enemy.x < enemy.startX - 80) {
         enemy.x = enemy.startX - 80;
@@ -97,15 +102,25 @@ function updateEnemies(dt) {
 
 // プレイヤーとぶつかったとき：上から落ちてきたときだけ、敵を倒す
 function collideWithEnemies(prevBottom) {
+
   for (const enemy of enemies) {
-    if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
-      enemy.alive = false;            // 上から踏んだ：倒す
+
+    if (aabb(player, enemy) &&
+        prevBottom <= enemy.y &&
+        player.vy > 0) {
+
+      enemy.alive = false;
       player.vy = -JUMP_SPEED / 2;
-      score = score + 1;              // 点数を足す（★ main.js の score を書き換える）      
-    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
-      player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
-      player.hitTimer = HIT_TIME;     // しばらく当たらない
+      score = score + 1;
+
+    } else if (aabb(player, enemy) &&
+               player.hitTimer <= 0) {
+
+      player.hp = player.hp - 1;
+      player.hitTimer = HIT_TIME;
+
     }
+
   }
 
   enemies = enemies.filter((enemy) => enemy.alive);
@@ -113,6 +128,7 @@ function collideWithEnemies(prevBottom) {
 
 // ④ 描く：配列の敵を1体ずつ取り出して描く
 function drawEnemies() {
+
   ctx.fillStyle = "#ff6b6b";
 
   for (const enemy of enemies) {
@@ -121,4 +137,5 @@ function drawEnemies() {
 
   ctx.fillStyle = "#e8eeff";
   ctx.fillText("敵 = " + enemies.length, 10, 40);
+
 }
