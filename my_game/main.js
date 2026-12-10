@@ -10,7 +10,8 @@ function resetGame() {
   resetEnemies();
   resetBars();               // ９-５
   resetBullets();            // １０-５
-  score = 0;
+  resetChasers();            // １０-６
+  score = 0;                 //８－４
 }
  
 // 始める：最初の値に戻してから、プレイ中にする
@@ -55,6 +56,8 @@ function update(dt) {
   collideWithBars();        // ９-５
   updateBullets(dt);        // １０-５
   collideBullets();         // １０-５
+  updateChasers(dt);        // １０-６
+  collideWithChasers();     // １０-６
     if (player.hp <= 0) {
     gameState = "gameover";
   }
@@ -93,6 +96,7 @@ function draw() {
   }
   drawEnemies();
   drawBars();               // ９-５
+  drawChasers();            // １０-６
   drawPlayer();
     if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");
