@@ -113,6 +113,8 @@ function collideWithEnemies(prevBottom) {
       player.vy = -JUMP_SPEED / 2;
       score = score + 1;
 
+      shakeTimer = SHAKE_TIME;   // [画面の揺れ]
+
     } else if (aabb(player, enemy) &&
                player.hitTimer <= 0) {
 

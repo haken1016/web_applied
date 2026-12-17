@@ -4,6 +4,12 @@ let gameState = "title";   // ゲーム全体の状態："title"・"play"・"pau
  
 let score = 0;             // 点数
 
+// [画面の揺れ]
+const SHAKE_TIME = 0.2;   // 揺れる時間（秒）
+const SHAKE_POWER = 8;    // 揺れる強さ
+
+let shakeTimer = 0;       // 揺れの残り時間
+
 // ゲームを最初の値に戻す（後から足す値も、ここに足す）
 function resetGame() {
   resetPlayer();
@@ -12,6 +18,7 @@ function resetGame() {
   resetBullets();            // １０-５
   resetChasers();            // １０-６
   score = 0;                 //８－４
+  shakeTimer = 0;   // [画面の揺れ]
 }
  
 // 始める：最初の値に戻してから、プレイ中にする
@@ -45,6 +52,11 @@ canvas.addEventListener("pointerdown", () => {
 function update(dt) {
   if (gameState !== "play") {
     return;                 // プレイ中でなければ、動かさない
+  }
+
+    // [画面の揺れ]
+  if (shakeTimer > 0) {
+    shakeTimer = shakeTimer - dt;
   }
 
   const prevBottom = player.y + player.h;   // 動かす前（前の回）の、プレイヤーの下の辺
@@ -88,26 +100,50 @@ function drawHud() {
 // 役割ごとの「描く」関数を呼ぶ
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawStage();
-   if (gameState === "title") {
+
+  if (gameState === "title") {
+    drawStage();
     drawMessage("jump bird", "Enter で始める");
     drawAim();
-    return;                 // タイトルでは、敵とプレイヤーは描かない
+    return;
   }
+
+  // [画面の揺れ]
+  ctx.save();
+
+  if (shakeTimer > 0) {
+    const power = SHAKE_POWER * shakeTimer / SHAKE_TIME;
+
+    ctx.translate(
+      (Math.random() * 2 - 1) * power,
+      (Math.random() * 2 - 1) * power
+    );
+  }
+
+  // ここからゲーム画面を描く
+  drawStage();
   drawEnemies();
-  drawBars();               // ９-５
-  drawChasers();            // １０-６
+  drawBars();
+  drawChasers();
   drawPlayer();
-    if (gameState === "pause") {
+
+  drawCannon();
+  drawBullets();
+  drawAim();
+
+  // [画面の揺れ]
+  ctx.restore();
+
+  // ここからは揺らさない表示
+  if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");
   }
-    if (gameState === "gameover") {
+
+  if (gameState === "gameover") {
     drawMessage("GAME OVER", "Enter でもう一度");
   }
-  drawCannon();             // ９-６
-  drawBullets();            // １０-５
+
   drawHud();
-  drawAim();                // いちばん最後
 }
 
 let last = performance.now();
